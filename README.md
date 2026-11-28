@@ -1,10 +1,12 @@
 # Hybrid Deep-Learning Recommender (MovieLens 1M)
 
+[![tests](https://github.com/mehul532/recommender-system-dl/actions/workflows/tests.yml/badge.svg)](https://github.com/mehul532/recommender-system-dl/actions/workflows/tests.yml)
+
 A complete recommender system on MovieLens 1M (1,000,209 ratings, 6,040 users, 3,883 movies): bias baselines, a PyTorch deep embedding model, and a hybrid model, compared under one offline evaluation protocol with a Streamlit demo app.
 
 ## Results
 
-Held-out evaluation (train 805,443 / validation 97,383 / test 97,383):
+Each user's ratings are split in time order: the most recent 10% form the test set, the 10% before that the validation set, and the rest the training set (train 805,443 / validation 97,383 / test 97,383). Each user's held-out ratings therefore come after everything the models trained on for that user; the split is per user, not a single global cutoff, so other users' training ratings can be later in calendar time.
 
 | Model | Validation RMSE | Test RMSE |
 | --- | ---: | ---: |
@@ -12,7 +14,7 @@ Held-out evaluation (train 805,443 / validation 97,383 / test 97,383):
 | Deep model | 0.9179 | 0.9367 |
 | Hybrid model | 0.9149 | 0.9323 |
 
-The honest finding: the bias baseline still wins on both validation and test. The hybrid model improves on the deep model but does not beat the baseline — a useful reminder that well-tuned simple baselines are hard to beat on dense rating data. Full metrics are tracked in `reports/`: `baseline_metrics.json`, `deep_model_metrics.json`, `hybrid_model_metrics.json`, `model_comparison.json`.
+The honest finding: the bias baseline still wins on both validation and test. The hybrid model improves on the deep model but does not beat the baseline — a useful reminder that well-tuned simple baselines are hard to beat on dense rating data. For ranking, a popularity baseline reaches a test Precision@10 of 0.040, counting ratings of 4 or higher as relevant. Full metrics are tracked in `reports/`: `baseline_metrics.json`, `deep_model_metrics.json`, `hybrid_model_metrics.json`, `model_comparison.json`.
 
 ## Architecture
 
