@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-This repository is a starter scaffold for a MovieLens 1M hybrid recommender.
+This repository is a hybrid recommender for MovieLens 1M.
 
 ## Working style
 
