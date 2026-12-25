@@ -15,7 +15,6 @@ from src.inference import load_model, recommend_for_user
 from src.models import (
     DeepRecommender,
     HybridDeepRecommender,
-    HybridRecommender,
     PopularityRecommender,
     Recommendation,
     UserItemBiasRecommender,
@@ -41,7 +40,6 @@ def test_public_symbols_are_importable() -> None:
     assert TrainingConfig is not None
     assert DeepRecommender is not None
     assert HybridDeepRecommender is not None
-    assert HybridRecommender is not None
     assert PopularityRecommender is not None
     assert Recommendation is not None
     assert UserItemBiasRecommender is not None
