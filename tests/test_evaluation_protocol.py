@@ -12,7 +12,14 @@ import torch
 from src.data import DatasetConfig
 from src.data.dataset import _split_ratings_by_user
 from src.models import DeepRecommender, HybridDeepRecommender, PopularityRecommender
-from src.training import TrainingConfig, run_baseline_experiments
+from src.training import (
+    DeepTrainingConfig,
+    HybridTrainingConfig,
+    TrainingConfig,
+    run_baseline_experiments,
+    run_deep_experiments,
+    run_hybrid_experiments,
+)
 from src.training.comparison import _select_best_model
 from src.training.evaluation import evaluate_precision_at_k, evaluate_rmse
 
@@ -92,6 +99,39 @@ def test_baseline_never_learns_from_held_out_ratings(tmp_path) -> None:
 
     assert reports["low"]["validation"] == reports["high"]["validation"]
     assert reports["low"]["test"] != reports["high"]["test"]
+
+
+@pytest.mark.parametrize(
+    ("config_class", "run_experiments"),
+    [
+        (DeepTrainingConfig, run_deep_experiments),
+        (HybridTrainingConfig, run_hybrid_experiments),
+    ],
+    ids=["deep", "hybrid"],
+)
+def test_network_runs_repeat_and_never_learn_from_test_ratings(
+    tmp_path, config_class, run_experiments
+) -> None:
+    """The same seed gives the same report; other test ratings change the test RMSE only."""
+
+    def run(name: str, last_rating: int, seed: int) -> dict[str, object]:
+        root = tmp_path / name
+        dataset = _write_movielens_files(root, last_rating=last_rating)
+        run_baseline_experiments(TrainingConfig(dataset=dataset, reports_dir=root))
+        return run_experiments(
+            config_class(dataset=dataset, reports_dir=root, models_dir=root, epochs=2, seed=seed)
+        )
+
+    first = run("first", last_rating=1, seed=7)
+    repeat = run("repeat", last_rating=1, seed=7)
+    other_test = run("other_test", last_rating=5, seed=7)
+    other_seed = run("other_seed", last_rating=1, seed=8)
+
+    assert first["config"]["seed"] == 7
+    assert (repeat["validation"], repeat["test"]) == (first["validation"], first["test"])
+    assert other_test["validation"] == first["validation"]
+    assert other_test["test"] != first["test"]
+    assert other_seed["validation"] != first["validation"]
 
 
 @pytest.mark.parametrize("model_family", ["deep", "hybrid"])

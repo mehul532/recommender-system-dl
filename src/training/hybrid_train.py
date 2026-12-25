@@ -7,6 +7,8 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import torch
+
 from src.data import DatasetConfig, ensure_processed_movielens
 from src.models import HybridDeepRecommender
 from src.training.comparison import save_model_comparison_report
@@ -29,6 +31,7 @@ class HybridTrainingConfig:
     early_stopping_patience: int = 2
     learning_rate: float = 1e-3
     weight_decay: float = 1e-5
+    seed: int = 0
 
 
 def run_hybrid_experiments(config: HybridTrainingConfig | None = None) -> dict[str, object]:
@@ -37,6 +40,7 @@ def run_hybrid_experiments(config: HybridTrainingConfig | None = None) -> dict[s
     active_config = config or HybridTrainingConfig()
     data = ensure_processed_movielens(active_config.dataset)
 
+    torch.manual_seed(active_config.seed)
     num_users = int(data.users["user_idx"].max()) + 1
     num_movies = int(data.movies["movie_idx"].max()) + 1
 
@@ -73,6 +77,7 @@ def run_hybrid_experiments(config: HybridTrainingConfig | None = None) -> dict[s
             "early_stopping_patience": active_config.early_stopping_patience,
             "learning_rate": active_config.learning_rate,
             "weight_decay": active_config.weight_decay,
+            "seed": active_config.seed,
         },
         "data_summary": {
             "train_ratings": int(len(data.ratings_train)),
@@ -143,6 +148,7 @@ def main() -> None:
     parser.add_argument("--early-stopping-patience", type=int, default=None)
     parser.add_argument("--learning-rate", type=float, default=None)
     parser.add_argument("--weight-decay", type=float, default=None)
+    parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
 
     default_config = HybridTrainingConfig()
@@ -171,6 +177,7 @@ def main() -> None:
             if args.weight_decay is not None
             else default_config.weight_decay
         ),
+        seed=args.seed if args.seed is not None else default_config.seed,
     )
     run_hybrid_experiments(config)
 
