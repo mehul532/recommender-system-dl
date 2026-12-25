@@ -212,7 +212,8 @@ def _recommend_with_rating_model(
             "movie_idx": candidate_movies["movie_idx"].to_numpy(),
         }
     )
-    predictions = model.predict(candidate_ratings)
+    # Rank before clipping: every score above 5 would otherwise tie and sort by movie index.
+    predictions = model.predict(candidate_ratings, clip=False)
     scored_candidates = candidate_movies.assign(score=predictions.to_numpy())
     top_candidates = scored_candidates.sort_values(
         ["score", "movie_idx"],
@@ -220,6 +221,9 @@ def _recommend_with_rating_model(
     ).head(top_k)
 
     return [
-        Recommendation(movie_id=int(row.movie_id), score=float(row.score))
+        Recommendation(
+            movie_id=int(row.movie_id),
+            score=min(model.max_rating, max(model.min_rating, float(row.score))),
+        )
         for row in top_candidates.itertuples(index=False)
     ]

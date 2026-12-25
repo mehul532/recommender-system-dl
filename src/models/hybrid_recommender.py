@@ -162,7 +162,7 @@ class HybridDeepRecommender:
 
         return self
 
-    def predict(self, ratings: pd.DataFrame) -> pd.Series:
+    def predict(self, ratings: pd.DataFrame, clip: bool = True) -> pd.Series:
         """Predict ratings for each row of a ratings DataFrame."""
 
         if ratings.empty:
@@ -180,7 +180,10 @@ class HybridDeepRecommender:
                     movie_indices,
                     genre_features,
                 )
-                batch_predictions = batch_predictions.clamp(self.min_rating, self.max_rating)
+                if clip:
+                    batch_predictions = batch_predictions.clamp(
+                        self.min_rating, self.max_rating
+                    )
                 predictions.extend(batch_predictions.cpu().tolist())
 
         return pd.Series(predictions, index=ratings.index, dtype="float64")
