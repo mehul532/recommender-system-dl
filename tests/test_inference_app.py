@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import pandas as pd
+import torch
 
 from src.app import streamlit_app
 from src.data import DatasetConfig, load_processed_movielens, preprocess_movielens_1m
@@ -67,6 +68,26 @@ def test_deep_and_hybrid_recommendations_load_checkpoints(tmp_path, monkeypatch)
         assert len(recommendations) == 2
         assert {item.movie_id for item in recommendations} == {5, 6}
         assert all(1.0 <= item.score <= 5.0 for item in recommendations)
+
+
+def test_ranking_uses_scores_above_the_rating_scale(tmp_path) -> None:
+    """Two movies past 5 stars are shown as 5.0 but keep the order the model gives them."""
+
+    dataset_config = _write_demo_movielens_files(tmp_path)
+    preprocess_movielens_1m(dataset_config)
+    data = load_processed_movielens(dataset_config)
+    model = DeepRecommender(num_users=len(data.users), num_movies=len(data.movies))
+    with torch.no_grad():
+        for parameter in model.model.parameters():
+            parameter.zero_()
+        model.model.movie_bias.weight[data.movies["movie_id"].tolist().index(5)] = 5.2
+        model.model.movie_bias.weight[data.movies["movie_id"].tolist().index(6)] = 6.0
+
+    recommendations = inference_predict.recommend_for_user(
+        user_id=1, model_family="deep", top_k=2, model=model, data=data
+    )
+
+    assert [(item.movie_id, item.score) for item in recommendations] == [(6, 5.0), (5, 5.0)]
 
 
 def test_model_availability_and_metric_helpers(tmp_path, monkeypatch) -> None:
